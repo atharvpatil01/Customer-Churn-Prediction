@@ -45,3 +45,9 @@ Verify that the backend's public HTTPS URL returns JSON at `/api/overview`. Set 
 4. Download the CSV to see the predictions saved by the app.
 
 The model uses eight billing and service features. Blank TotalCharges values are replaced by zero for new historical accounts, and SMOTENC runs only inside fitting folds. The serving classifier is selected by mean cross-validated F1 on the training split. Displayed scores are uncalibrated, and the historical customer review list includes training records. The sample has no event timestamps, so segment charts show historical rates without constructing a time series.
+
+## Deploy the backend on Render
+
+Create a Render Blueprint from this repository. `render.yaml` deploys FastAPI from the Dockerfile and supplies the managed PostgreSQL connection as `DATABASE_URL`. Both resources use Render's free plans. Free instances can cold-start and free databases expire, so this configuration is intended for a demo.
+
+When the Render service is healthy, use its HTTPS origin as `CHURN_API_ORIGIN` in Netlify and trigger a new build. The Render URL also serves the dashboard directly.
