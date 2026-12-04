@@ -23,7 +23,7 @@ Startup trains the models from the included CSV. PostgreSQL stores submitted pro
 
 Connect this GitHub repository and deploy from `main`. Leave **Base directory** blank so Netlify runs from the repository root. The root `netlify.toml` builds the React app and publishes `frontend/dist`, which contains the generated `index.html`. For a manual deploy, run the build locally and upload `frontend/dist`.
 
-Deploy the FastAPI service separately on a Python host with a PostgreSQL database. Build the frontend there too, since FastAPI mounts its compiled assets. Set `DATABASE_URL` on the Python host to the PostgreSQL connection string. A typical Linux host can use these commands:
+By default Netlify uses a bundled demo function with a saved evaluation snapshot and simulated scores. Demo CSV exports contain scores from the current page session. To enable live model scoring and persisted prediction history, deploy the FastAPI service separately on a Python host with a PostgreSQL database. Build the frontend there too, since FastAPI mounts its compiled assets. Set `DATABASE_URL` on the Python host to the PostgreSQL connection string. A typical Linux host can use these commands:
 
 ```bash
 # Build

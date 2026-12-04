@@ -122,8 +122,8 @@ function Prediction({ form, setForm, profile, clearProfile, result, submit, pend
       <section className="card panel result" aria-live="polite"><h2>Risk assessment</h2>
         {!result ? <p>Calculate a score to see the estimated churn risk and its strongest drivers.</p> :
           <><div className="score"><strong>{percent(result.probability)}</strong><span className={'pill ' + risk(result.probability).toLowerCase()}>{risk(result.probability)} risk</span></div>
-            <p>{result.model} · SHAP baseline {percent(result.baseline)}</p>
-            <h3>Prediction drivers</h3><p>SHAP contribution to the score in percentage points</p>
+            <p>{result.model} · {result.demo ? 'Demo' : 'SHAP'} baseline {percent(result.baseline)}</p>
+            <h3>Prediction drivers</h3><p>{result.demo ? 'Demo rule adjustments' : 'SHAP contribution to the score'} in percentage points</p>
             <ul className="drivers">{result.drivers.map(driver => <li key={driver.label}>
               <span><b>{driver.label}</b><small>{driver.value}</small></span>
               <strong className={driver.effect > 0 ? 'positive' : 'negative'}>{driver.effect >= 0 ? '+' : ''}{(100 * driver.effect).toFixed(1)} pp</strong>
@@ -135,7 +135,7 @@ function Prediction({ form, setForm, profile, clearProfile, result, submit, pend
           </>}
       </section>
     </div>
-    <p className="note">Scores are model estimates. Low &lt;40% · Moderate 40–&lt;70% · High ≥70%.</p>
+    <p className="note">{result?.demo ? 'Demo scores are illustrative.' : 'Scores are model estimates.'} Low &lt;40% · Moderate 40–&lt;70% · High ≥70%.</p>
   </>;
 }
 
@@ -143,9 +143,9 @@ function Performance({ data }) {
   const metrics = { accuracy: 'Accuracy', precision: 'Precision', recall: 'Recall', f1: 'F1 score', auc: 'ROC-AUC' };
   return <>
     <div className="page-head"><div><h1>Model performance</h1><p>Compare classifiers on {integer(data.testCount)} held-out customer records.</p></div></div>
-    <section className="card panel"><h2>Model comparison</h2><p>Serving model selected by mean F1 across three training folds.</p>
+    <section className="card panel"><h2>Model comparison</h2><p>{data.demo ? 'Saved results from the original model evaluation.' : 'Serving model selected by mean F1 across three training folds.'}</p>
       <div className="table-wrap"><table><thead><tr><th>Model</th>{Object.values(metrics).map(label => <th key={label}>{label}</th>)}</tr></thead>
-        <tbody>{data.metrics.map(row => <tr key={row.name}><td><b>{row.name}</b>{row.name === data.model && <span className="pill low serving">Serving</span>}</td>
+        <tbody>{data.metrics.map(row => <tr key={row.name}><td><b>{row.name}</b>{row.name === data.model && <span className="pill low serving">{data.demo ? 'Selected in evaluation' : 'Serving'}</span>}</td>
           {Object.keys(metrics).map(key => <td key={key}>{percent(row[key])}</td>)}</tr>)}</tbody>
       </table></div>
     </section>
@@ -164,6 +164,11 @@ function App() {
   const [profile, setProfile] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [demoScores, setDemoScores] = useState([]);
+  const demoCsv = [
+    'created_at,simulated_score,tenure,monthly_charges',
+    ...demoScores.map(row => row.join(',')),
+  ].join('\n');
   useEffect(() => { api('overview').then(setData).catch(e => setError(e.message)); }, []);
 
   function navigate(next) {
@@ -188,7 +193,12 @@ function App() {
     setResult(null);
     setError('');
     try {
-      setResult(await api('predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) }));
+      const prediction = await api('predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      setResult(prediction);
+      if (prediction.demo) {
+        const row = [new Date().toISOString(), prediction.probability.toFixed(4), Number(form.tenure), Number(form.MonthlyCharges)];
+        setDemoScores(rows => [...rows, row]);
+      }
     } catch (e) { setError(e.message); }
     finally { setPending(false); }
   }
@@ -201,8 +211,9 @@ function App() {
       <div className="sidebar-footer"><span /> IBM Telco dataset</div>
     </aside>
     <div className="workspace">
-      <header><span>Workspace <i>/</i> <b>{page}</b></span><a href="/api/history.csv">↓ Export predictions</a></header>
+      <header><span>Workspace <i>/</i> <b>{page}</b></span>{data?.demo ? <a download="demo-predictions.csv" href={'data:text/csv;charset=utf-8,' + encodeURIComponent(demoCsv)}>↓ Export demo scores</a> : <a href="/api/history.csv">↓ Export predictions</a>}</header>
       <main>
+        {data?.demo && <div className="error">Demo mode. Charts and evaluation use a saved snapshot. New scores are simulated and available for export until you refresh.</div>}
         {error && <div role="alert" className="error">{error}</div>}
         {!data && !error && <p role="status">Loading analytics…</p>}
         {data && page === 'Overview' && <Overview data={data} navigate={navigate} inspect={inspect} pending={pending} />}
