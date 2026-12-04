@@ -26,6 +26,10 @@ const risk = n => n >= .7 ? 'High' : n >= .4 ? 'Moderate' : 'Low';
 
 async function api(path, options) {
   const response = await fetch('/api/' + path, options);
+  if (path === 'overview' && (response.status === 404 || (response.ok &&
+      !response.headers.get('content-type')?.includes('application/json')))) {
+    throw Error('The dashboard loaded, but the prediction API is unavailable. Check the backend deployment and API routing.');
+  }
   if (!response.ok) throw Error(response.status === 422 ? 'Check the customer details and try again.' : 'The request failed. Try again.');
   return response.json();
 }

@@ -19,6 +19,24 @@ export DATABASE_URL=postgresql://churn:churn-local@127.0.0.1:5434/churn
 Open http://localhost:3000. API documentation is at http://localhost:3000/docs.
 Startup trains the models from the included CSV. PostgreSQL stores submitted profiles and scores, and **Export predictions** downloads those records as CSV. The bundled database credentials are for the local demo.
 
+## Deploy the frontend on Netlify
+
+Connect this GitHub repository and deploy from `main`. Leave **Base directory** blank so Netlify runs from the repository root. The root `netlify.toml` builds the React app and publishes `frontend/dist`, which contains the generated `index.html`. For a manual deploy, run the build locally and upload `frontend/dist`.
+
+Deploy the FastAPI service separately on a Python host with a PostgreSQL database. Build the frontend there too, since FastAPI mounts its compiled assets. Set `DATABASE_URL` on the Python host to the PostgreSQL connection string. A typical Linux host can use these commands:
+
+```bash
+# Build
+python -m pip install -r requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+
+# Start
+uvicorn app:app --host 0.0.0.0 --port "${PORT:-3000}"
+```
+
+Verify that the backend's public HTTPS URL returns JSON at `/api/overview`. Set `CHURN_API_ORIGIN` in Netlify's build environment to that service's origin, for example `https://your-backend.example.com`, and redeploy. The Netlify build then writes a proxy rule for every `/api/*` route, including predictions and CSV exports. For manual deploys, run `node scripts/netlify-api-proxy.mjs` with the same environment variable after the frontend build and before uploading the folder.
+
 ## Demo walkthrough
 
 1. Open **Overview** and change the segment selector to compare observed churn by contract, tenure, monthly charges or payment method.
