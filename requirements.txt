@@ -1,0 +1,9 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+pandas>=2.2,<3
+numpy>=2,<3
+scikit-learn>=1.6,<2
+imbalanced-learn>=0.13,<1
+xgboost-cpu>=2.1,<4
+shap>=0.47,<1
+psycopg[binary]>=3.2,<4
